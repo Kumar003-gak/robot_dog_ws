@@ -1,0 +1,71 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://wiki.ros.org/xacro">
+
+  <!-- 1. ROS 2 CONTROL HARDWARE INTERFACE -->
+  <ros2_control name="IgnitionSystem" type="system">
+    <hardware>
+      <plugin>ign_ros2_control/IgnitionSystem</plugin>
+    </hardware>
+
+    <!-- Macro to generate command and state interfaces for each leg -->
+    <xacro:macro name="leg_ros2_control" params="pos hip knee">
+      
+      <!-- Shoulder: Stays at 0.0 -->
+      <joint name="${pos}_shoulder">
+        <command_interface name="position"/>
+        <state_interface name="position"/>
+        <state_interface name="velocity"/>
+      </joint>
+
+      <!-- Upper Leg / Lower Leg start at the home pose (home_* in
+           config/robot_geometry.yaml: crouched stance, 170 mm). -->
+      <joint name="${pos}_leg">
+        <command_interface name="position"/>
+        <state_interface name="position">
+          <param name="initial_value">${hip}</param>
+        </state_interface>
+        <state_interface name="velocity"/>
+      </joint>
+
+      <joint name="${pos}_foot">
+        <command_interface name="position"/>
+        <state_interface name="position">
+          <param name="initial_value">${knee}</param>
+        </state_interface>
+        <state_interface name="velocity"/>
+      </joint>
+
+    </xacro:macro>
+
+    <!-- Apply the macro to all 4 legs (12 joints total) -->
+    <!-- KEEP IN SYNC with home_* in config/robot_geometry.yaml -->
+    <xacro:leg_ros2_control pos="front_left"  hip="-0.8418" knee="1.5128"/>
+    <xacro:leg_ros2_control pos="front_right" hip="-0.8418" knee="1.5128"/>
+    <xacro:leg_ros2_control pos="rear_left"   hip="-0.8418" knee="1.5128"/>
+    <xacro:leg_ros2_control pos="rear_right"  hip="-0.8418" knee="1.5128"/>
+  </ros2_control>
+
+  <!-- 2. GAZEBO FORTRESS ROS 2 CONTROL PLUGIN -->
+  <gazebo>
+    <plugin filename="ign_ros2_control-system" name="ign_ros2_control::IgnitionROS2ControlPlugin">
+      <parameters>$(find robot_description)/config/controllers.yaml</parameters>
+    </plugin>
+  </gazebo>
+
+  <!-- 3. IGNITION SENSORS -->
+  <!-- IMU: mpu6050_imu in robot.xacro (a second 20 Hz sensor here also
+       published on "imu", interleaving two streams on one topic). -->
+
+  <!-- 4. GROUND-TRUTH ODOMETRY -->
+  <!-- Publishes base_link pose/velocity straight from sim state (no encoder noise),
+       so gait tuning can measure actual distance-per-step instead of eyeballing video. -->
+  <gazebo>
+    <plugin filename="gz-sim-odometry-publisher-system" name="gz::sim::systems::OdometryPublisher">
+      <odom_frame>odom</odom_frame>
+      <robot_base_frame>base_link</robot_base_frame>
+      <odom_publish_frequency>30</odom_publish_frequency>
+      <dimensions>3</dimensions>
+    </plugin>
+  </gazebo>
+
+</robot>

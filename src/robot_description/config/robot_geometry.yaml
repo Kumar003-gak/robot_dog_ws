@@ -1,0 +1,60 @@
+# Leg geometry, home pose and gait shape shared by the sim gait node
+# (cpg_walk.py) and the real robot.
+# KEEP IN SYNC WITH firmware/robot_esp32/spot_gait.h (GEOM_* / GAIT_*)
+# and the initial_value entries in urdf/robot.gazebo.
+#
+# Units: metres / radians (REP 103). Joint angles are URDF joint angles.
+cpg_walk_node:
+  ros__parameters:
+    # Axis-to-axis link lengths (URDF = real robot).
+    l_shoulder: 0.052   # shoulder (abduction) axis -> hip plane, lateral offset
+    l_upper: 0.120      # hip axis -> knee axis
+    l_lower: 0.115      # knee axis -> foot contact point
+
+    # Home pose = crouched stance, the gait's neutral (FK of these angles):
+    # hips 170 mm above the feet, all four feet 18 mm behind their hips so
+    # the feet's centre sits under the model's CoM (18 mm behind the hip
+    # midpoint). Front and rear share the pose, so every leg makes the same
+    # joint motion (the old tall stance swung the front knees faster, up to
+    # 5.4 of the 5.5 rad/s limit). Knee ~87 deg, like the reference
+    # SpotMicro walking videos. Sim sweep: steadiest body of all stances.
+    # The real robot's HOME_US is NOT this pose yet: its servos need
+    # re-calibrating (CENTER_US/DIR) after the shoulder servo swap, then its
+    # home is set to these same angles.
+    # Previous (tall, level) sim home: front -0.7362 / 1.1147, rear -0.6659 / 1.1568.
+    home_hip_front: -0.8418
+    home_knee_front: 1.5128
+    home_hip_rear: -0.8418
+    home_knee_rear: 1.5128
+
+    # Gait shape
+    # Sim sweep 2026-09-30 (fresh sim per trial, vx=0.1): 0.8 s / 45 mm fell
+    # 2 of 2 within ~1 s; 0.5 s / 25 mm walked 15 s straight without falling.
+    # Short, quick steps: less time on two feet to lose balance.
+    cycle_time: 0.72    # s per full trot cycle
+    duty_factor: 0.65   # fraction of the cycle each foot is on the ground
+    lift_height: 0.025  # swing foot clearance
+    coupling_gain: 2.0  # CPG phase coupling strength
+    # Stride = commanded speed x stance time and turning = feet rotating about
+    # the body centre (no stride/turn gains): foot trajectory after
+    # mike4192/spotMicro's trot. His 0.72 s / 0.75 duty needs 6.0 rad/s knees,
+    # over the MG995's 5.5 limit; 0.65 duty keeps them at 4.2 rad/s.
+
+    # Heading hold (sim node and firmware, HOLD_* in spot_gait.h). While
+    # walking, a PID on the integrated gyro yaw keeps the heading on a target
+    # that advances at the commanded turn rate: wz = 0 holds the heading, a
+    # turn command turns exactly that far even when the feet slip.
+    heading_hold: true
+    heading_kp: 3.0       # (rad/s) per rad of heading error
+    heading_ki: 0.5       # (rad/s) per rad*s
+    heading_kd: 0.1       # s, on the yaw-rate error
+    heading_max_err: 0.3  # rad; the target never leads the heading by more
+
+    # Sit pose (service `sit`, std_srvs/SetBool; SIT_* in robot_esp32.ino).
+    # Body pitched nose-up about its centre, rear knees folded with the rear
+    # lower legs almost flat, front feet where they stand. Sim 2026-10-03:
+    # holds 40 deg steadily, the front feet slide ~70 mm back while sitting.
+    sit_pitch: 0.698      # rad (40 deg) body nose-up
+    sit_rear_knee: 2.356  # rad (135 deg) rear knee fold
+    sit_knee_lift: 0.015  # m, rear knee axis above the floor
+    sit_time: 2.0         # s, stand <-> sit blend

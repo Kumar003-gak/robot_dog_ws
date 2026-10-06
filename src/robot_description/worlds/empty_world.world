@@ -1,0 +1,105 @@
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="default">
+    <!-- CONFIRMED (see ik_walk.py / gait_analyzer.py test history): the
+         front>rear foot-clearance asymmetry is a contact-solver artifact,
+         not a real physical asymmetry. Test: switching the default
+         DantzigBoxedLcpSolver (exact/sequential - a standing quadruped is a
+         statically-indeterminate contact problem, 4 ground contacts on a
+         6-DOF body, and sequential solvers resolve such systems in
+         declaration order; robot.xacro declares both front legs before
+         both rear legs) to the iterative PGS solver didn't shrink the bias,
+         it changed WHICH legs were favored (became roughly left>right
+         instead of front>rear) - proof the pattern comes from the solver,
+         not the robot model. PGS also made yaw/heading tracking measurably
+         worse than the already-tuned Dantzig config, so reverted to Dantzig
+         (DART's own default solver - no <dart><solver> override below)
+         rather than re-tuning the whole gait around a different, less-stable
+         solver.
+
+         Model/light/plugin definitions below are copied from Gazebo's own
+         empty.sdf (/usr/share/ignition/ignition-gazebo6/worlds/empty.sdf) -
+         the original version of this file used model://ground_plane and
+         model://sun URIs, which only resolve when Gazebo is launched with
+         the bare "empty.sdf" filename (Fuel/resource-path lookup); an
+         absolute path to a custom world file doesn't get that same lookup,
+         so those includes failed. -->
+    <physics name="default_physics" default="true" type="dart">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+    <plugin
+      filename="ignition-gazebo-physics-system"
+      name="gz::sim::systems::Physics">
+    </plugin>
+    <plugin
+      filename="ignition-gazebo-user-commands-system"
+      name="gz::sim::systems::UserCommands">
+    </plugin>
+    <plugin
+      filename="ignition-gazebo-scene-broadcaster-system"
+      name="gz::sim::systems::SceneBroadcaster">
+    </plugin>
+    <plugin
+      filename="ignition-gazebo-contact-system"
+      name="gz::sim::systems::Contact">
+    </plugin>
+    <!-- Push/disturbance tests: publish ignition.msgs.EntityWrench on
+         /world/default/wrench (one step), /world/default/wrench/persistent
+         (until /world/default/wrench/clear). Does nothing unless used. -->
+    <plugin
+      filename="ignition-gazebo-apply-link-wrench-system"
+      name="ignition::gazebo::systems::ApplyLinkWrench">
+    </plugin>
+
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.8 0.8 0.8 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <attenuation>
+        <range>1000</range>
+        <constant>0.9</constant>
+        <linear>0.01</linear>
+        <quadratic>0.001</quadratic>
+      </attenuation>
+      <direction>-0.5 0.1 -0.9</direction>
+    </light>
+
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>100 100</size>
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>100 100</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>0.8 0.8 0.8 1</ambient>
+            <diffuse>0.8 0.8 0.8 1</diffuse>
+            <specular>0.8 0.8 0.8 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Focus camera on Spotmicro -->
+    <gui fullscreen='0'>
+      <camera name='user_camera'>
+        <pose>4.927360 -4.376610 3.740080 0.000000 0.275643 2.356190</pose>
+        <view_controller>orbit</view_controller>
+      </camera>
+    </gui>
+
+  </world>
+</sdf>

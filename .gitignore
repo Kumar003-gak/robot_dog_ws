@@ -1,0 +1,20 @@
+# colcon output: rebuilt by `colcon build`
+/build/
+/install/
+/log/
+
+# Arduino IDE compile output (Sketch > Export compiled binary): rebuilt from the .ino
+src/robot_description/firmware/robot_esp32/build/
+
+# WiFi credentials: never in git (copy secrets.example.h to secrets.h)
+secrets.h
+# Pre-secrets.h firmware copies: they still contain the WiFi password
+src/robot_description/firmware/backups/
+
+# Python / test caches
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Arduino IDE editor settings
+.theia/

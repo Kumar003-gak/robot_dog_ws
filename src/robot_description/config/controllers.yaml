@@ -1,0 +1,61 @@
+controller_manager:
+  ros__parameters:
+    # Also sets the sim servo stiffness. gz_ros2_control turns a position
+    # command into a joint velocity command
+    #   v = position_proportional_gain (0.1, fixed) * update_rate * (cmd - pos)
+    # which DART enforces up to <limit effort> (1.08 Nm). At 50 Hz that was
+    # v = 5*error - a mushy servo that let the legs sag. 250 Hz gives
+    # v = 25*error: a 0.2 rad error already asks for the MG995's ~5 rad/s,
+    # i.e. a stiff hold that saturates at stall torque like the real servo.
+    # (The gain itself can't be set from this file in gz_ros2_control 0.7.x:
+    # its node is created before the params file is applied.)
+    # The gait still publishes at 50 Hz; JTC interpolates between points.
+    update_rate: 250
+
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+    leg_controller:
+      type: joint_trajectory_controller/JointTrajectoryController
+
+leg_controller:
+  ros__parameters:
+    joints:
+      - front_left_shoulder
+      - front_left_leg
+      - front_left_foot
+      - front_right_shoulder
+      - front_right_leg
+      - front_right_foot
+      - rear_left_shoulder
+      - rear_left_leg
+      - rear_left_foot
+      - rear_right_shoulder
+      - rear_right_leg
+      - rear_right_foot
+    command_interfaces:
+      - position
+    state_interfaces:
+      - position
+      - velocity
+    # Each new 50 Hz trajectory starts from the last *commanded* point, not
+    # from the measured joint position. With closed loop, every message
+    # restarted from wherever gravity had pushed the joint, so a sagging
+    # joint was never pushed back. Open loop is also what the real robot
+    # does: the ESP32 has no servo feedback.
+    open_loop_control: true
+    # NOTE: gains are only used with velocity/effort command interfaces;
+    # with the position interface above they have no effect.
+    gains:
+      front_left_shoulder:  {p: 20.0, d: 1.0, i: 0.0}
+      front_left_leg:       {p: 20.0, d: 1.0, i: 0.0}
+      front_left_foot:      {p: 20.0, d: 1.0, i: 0.0}
+      front_right_shoulder: {p: 20.0, d: 1.0, i: 0.0}
+      front_right_leg:      {p: 20.0, d: 1.0, i: 0.0}
+      front_right_foot:     {p: 20.0, d: 1.0, i: 0.0}
+      rear_left_shoulder:   {p: 20.0, d: 1.0, i: 0.0}
+      rear_left_leg:        {p: 20.0, d: 1.0, i: 0.0}
+      rear_left_foot:       {p: 20.0, d: 1.0, i: 0.0}
+      rear_right_shoulder:  {p: 20.0, d: 1.0, i: 0.0}
+      rear_right_leg:       {p: 20.0, d: 1.0, i: 0.0}
+      rear_right_foot:      {p: 20.0, d: 1.0, i: 0.0}
