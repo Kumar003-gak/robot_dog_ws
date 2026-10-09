@@ -461,7 +461,7 @@ class CPGWalkNode(Node):
             self.step_oscillators(dt, 2 * math.pi / self.cycle_time)
         # The correction bypasses the cmd_vel low-pass: that filter's lag
         # would sit inside the feedback loop and make it oscillate.
-        wz = self.cur_wz + self.heading_correction(now, dt)
+        wz = self.cur_wz - self.heading_correction(now, dt)
         positions = []
         for i, leg in enumerate(LEGS):
             q = self.ik.solve(*self.foot_target(leg, wz), leg)
